@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "name": "luigismansion.zip",
+  "items": [
+    "Luigis Mansion.sh",
+    "luigismansion"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Luigi's Mansion",
+    "porter": [
+      "Producdevity"
+    ],
+    "desc": "A native port of Luigi's Mansion: the game's code is translated from your own disc on the device and runs on gc-recomp and Starlet.",
+    "desc_md": null,
+    "inst": "Copy your own disc image of Luigi's Mansion (USA, GLME01) as .iso, .gcm or .rvz to the luigismansion/gamefiles folder, next to the Luigis Mansion launcher in your ports folder. The first launch translates the game's code from the disc, which takes a few seconds.",
+    "inst_md": null,
+    "genres": [
+      "action",
+      "adventure"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "paid",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.27"
+  }
+}
