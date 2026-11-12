@@ -34,6 +34,8 @@ mkdir "$port/luigismansion" "$port/luigismansion/gamefiles"
 "$strip" -o "$port/luigismansion/luigi.aarch64" "$build/luigi"
 mkdir "$port/luigismansion/licenses"
 starlet=$(sed -n 's/^GC_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
+cp "$root/LICENSE" "$port/luigismansion/licenses/LICENSE.luigismansion.txt"
+cp "$recomp/LICENSE" "$port/luigismansion/licenses/LICENSE.gc-recomp.txt"
 cp "$starlet/LICENSE" "$port/luigismansion/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/luigismansion/licenses/LICENSE.zstd.txt"
 cp "$root/config/LICENSE.yasiki.txt" "$port/luigismansion/licenses/LICENSE.yasiki.txt"
