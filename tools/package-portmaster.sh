@@ -1,8 +1,9 @@
 #!/bin/bash
 # Builds the PortMaster port folder and an installable luigismansion.zip from an aarch64 build
 # directory (the translating `luigi` target).
-# PROGRAM_LIST, a Starlet program list recorded over the game's routes, ships as
+# The committed packaging/ports/luigismansion/luigismansion/programs.list ships as
 # luigismansion/programs.list; the first launch builds those shaders behind a progress bar.
+# PROGRAM_LIST replaces it with another list.
 # GC_RECOMP_VERSION names gc-recomp in VERSION when its source is not a git checkout.
 # Usage: [PROGRAM_LIST=FILE] tools/package-portmaster.sh BUILD_DIR OUTPUT_DIR
 set -euo pipefail
@@ -30,7 +31,7 @@ for image in screenshot.jpg cover.jpg; do
     [ -f "$root/packaging/ports/luigismansion/$image" ] || { echo "missing packaging/ports/luigismansion/$image (640x480 JPEG from a device capture)" >&2; exit 1; }
 done
 cp -R "$root/packaging/ports/luigismansion" "$port"
-mkdir "$port/luigismansion" "$port/luigismansion/gamefiles"
+mkdir -p "$port/luigismansion/gamefiles"
 "$strip" -o "$port/luigismansion/luigi.aarch64" "$build/luigi"
 mkdir "$port/luigismansion/licenses"
 starlet=$(sed -n 's/^GC_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
