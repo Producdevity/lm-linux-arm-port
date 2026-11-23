@@ -316,7 +316,7 @@ struct Rect {
 constexpr Rect map_area{168, 120, 352, 270};
 constexpr Rect name_area{112, 84, 416, 34};
 constexpr Rect selector_area{112, 150, 56, 200};
-constexpr Rect up_hit{112, 120, 64, 110}, down_hit{112, 260, 64, 136};
+constexpr Rect up_hit{112, 120, 64, 92}, down_hit{112, 212, 64, 184};
 
 constexpr std::uint8_t no_room = 0, other_part = 255;
 
