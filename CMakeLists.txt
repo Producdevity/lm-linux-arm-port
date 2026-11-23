@@ -30,6 +30,17 @@ add_subdirectory("${GC_RECOMP_DIR}" gc-recomp)
 
 add_executable(luigi src/main.cpp)
 target_link_libraries(luigi PRIVATE gcrt_frontend)
+# The Game Boy Horror map on a second screen, through gc-recomp's overlay.
+if(TARGET spo::static)
+    add_library(lm_second_screen STATIC src/second_screen/guide_map.cpp src/second_screen/screen.cpp)
+    target_include_directories(lm_second_screen PUBLIC src)
+    target_link_libraries(lm_second_screen PUBLIC gcrt_frontend)
+    target_link_libraries(luigi PRIVATE lm_second_screen)
+    target_compile_definitions(luigi PRIVATE LM_SECOND_SCREEN)
+    add_executable(second-screen-preview tools/second_screen_preview.cpp src/second_screen/guide_map.cpp)
+    target_include_directories(second-screen-preview PRIVATE src)
+    target_link_libraries(second-screen-preview PRIVATE starlet_disc)
+endif()
 set_target_properties(luigi PROPERTIES ENABLE_EXPORTS ON)
 # The translator's inputs sit next to the binary, as in the port folder.
 foreach(file GLME01.symbols.txt GLME01.cfg)
