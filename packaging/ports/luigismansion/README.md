@@ -40,6 +40,9 @@ PortMaster's exit chord (usually Select + Start) quits and saves the memory card
 
 - Requires OpenGL ES 3.1 and glibc 2.27 or newer.
 - `luigismansion/log.txt` holds the log of the last run.
+- On a handheld with two screens, such as the Anbernic RG DS, the second screen shows the
+  Game Boy Horror map of Luigi's floor: cleared rooms are lit, and Luigi's room is marked.
+  Tap the arrows on it to look at another floor; after 5 seconds it returns to Luigi's floor.
 
 ## Thanks
 
