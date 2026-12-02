@@ -20,7 +20,7 @@
 namespace lm::second_screen {
 namespace {
 
-// Guest RAM (USA): see the port's navigation notes for how each was found.
+// Guest RAM (USA).
 constexpr std::uint32_t scene_address = 0x804d80a0;   // 2 in play
 constexpr std::uint32_t map_address = 0x804d80a4;     // 2 the mansion
 constexpr std::uint32_t rid_address = 0x804d91d0;     // Luigi's room

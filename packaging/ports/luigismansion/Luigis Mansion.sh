@@ -19,11 +19,9 @@ get_controls
 GAMEDIR="/$directory/ports/luigismansion"
 cd "$GAMEDIR"
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
-# Bug reports come from log.txt alone: name the build and the device.
 echo "Package: $(cat VERSION 2>/dev/null || echo unknown)"
 echo "Device: $DEVICE_NAME ($DEVICE_CPU, ${DEVICE_RAM} GB), $CFW_NAME $CFW_VERSION, PortMaster $PM_VERSION, kernel $(uname -r)"
 
-# The player's disc image: plain ISO/GCM, or RVZ (Dolphin's default Zstandard or uncompressed).
 disc=""
 for f in gamefiles/*; do
   case "${f,,}" in
@@ -39,16 +37,12 @@ if [ -z "$disc" ]; then
 fi
 echo "Disc: $disc"
 
-# AmberELEC's GO-Super Gamepad mapping (R36S) puts Guide on the right stick button and leaves FN
-# unmapped, so the overlay menu cannot open from FN. PortMaster's own entry for the pad maps both;
-# SDL keeps the last mapping given for a controller.
+# AmberELEC's GO-Super Gamepad mapping leaves FN unmapped; SDL uses the last mapping given.
 if [ "$CFW_NAME" = AmberELEC ] && grep ',GO-Super Gamepad,' <<< "$sdl_controllerconfig" | grep -qv 'rightstick:'; then
   pm_pad=$(grep -m1 ',GO-Super Gamepad,' "$controlfolder/gamecontrollerdb.txt")
   [ -n "$pm_pad" ] && sdl_controllerconfig="$sdl_controllerconfig"$'\n'"$pm_pad"
 fi
 
-# The first launch translates the game's code from the disc (a progress bar shows it) and
-# keeps the result in cache/ with the shader cache; memory cards are kept in saves/.
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 $ESUDO chmod +x "$GAMEDIR/luigi.${DEVICE_ARCH}"
 mkdir -p saves cache
@@ -58,7 +52,6 @@ pm_platform_helper "$GAMEDIR/luigi.${DEVICE_ARCH}"
 ./luigi.${DEVICE_ARCH} "$disc" saves cache
 status=$?
 
-# A crash would otherwise leave no trace in log.txt.
 if [ "$status" -gt 128 ] && [ "$status" -ne 143 ]; then
   echo "The game was stopped by signal $((status - 128))."
   dmesg 2>/dev/null | grep -i -A2 "luigi" | tail -n 12
