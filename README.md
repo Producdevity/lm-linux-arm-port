@@ -7,6 +7,8 @@ PowerPC code from your own disc into native AArch64 code and keeps it on the
 device. [Starlet](https://github.com/Producdevity/starlet) draws the game and
 reads the disc.
 
+<p align="center"><img src="docs/screenshot.jpg" alt="Luigi's Mansion running on a handheld" width="480"></p>
+
 You need your own copy of the game: USA (`GLME01`, revision 0) as an ISO, GCM
 or RVZ image. Install steps and controls are in the
 [package README](packaging/ports/luigismansion/README.md).
