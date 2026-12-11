@@ -3,6 +3,7 @@ project(luigis_mansion C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 
 # luigi: the shipped binary. It holds no code from the game: at first launch it translates
 # the executable on the player's disc (gc-recomp's AArch64 backend) into the cache folder.
