@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <exception>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,7 +36,6 @@ void chunk(std::vector<std::uint8_t>& out, const char* type, const std::vector<s
     put32(out, crc(out.data() + start, out.size() - start) ^ 0xffffffffu);
 }
 
-// RGBA8 PNG with stored (uncompressed) deflate blocks.
 void write_png(const std::string& path, const lm::second_screen::Image& img) {
     std::vector<std::uint8_t> raw;
     for (int y = 0; y < img.height; ++y) {
@@ -81,26 +81,25 @@ int main(int argc, char** argv) {
             int rid;
             float x, z;
             std::vector<int> cleared;
-            int floor;  // -1: Luigi's
+            std::optional<int> shown_floor;
         };
-        // Positions are inside each room's record box; cleared sets follow the game's order.
         const std::vector<Sample> samples{
-            {"foyer-start", 2, 0, -185, {}, -1},
-            {"parlor-area1", 35, 0, -2035, {2, 35, 33, 34, 24, 25}, -1},
-            {"kitchen-area2", 8, -2963, -1785, {2, 35, 33, 34, 24, 25, 0, 1, 3, 4, 9, 10, 11, 12, 13, 14, 16}, -1},
-            {"balcony-3f", 59, 775, -4140, {2, 35, 33, 34}, -1},
+            {"foyer-start", 2, 0, -185, {}, {}},
+            {"parlor-area1", 35, 0, -2035, {2, 35, 33, 34, 24, 25}, {}},
+            {"kitchen-area2", 8, -2963, -1785, {2, 35, 33, 34, 24, 25, 0, 1, 3, 4, 9, 10, 11, 12, 13, 14, 16}, {}},
+            {"balcony-3f", 59, 775, -4140, {2, 35, 33, 34}, {}},
             {"view-b1", 2, 0, -150, {2}, 0},
             {"view-roof", 2, 0, -150, {2}, 4},
         };
         for (const auto& s : samples) {
-            Status status;
-            status.in_mansion = true;
-            status.rid = s.rid;
-            status.x = s.x;
-            status.z = s.z;
-            for (const int r : s.cleared) status.cleared.set(std::size_t(r));
+            LuigiState luigi;
+            luigi.in_mansion = true;
+            luigi.rid = s.rid;
+            luigi.x = s.x;
+            luigi.z = s.z;
+            for (const int r : s.cleared) luigi.cleared.set(std::size_t(r));
             Image img;
-            map.compose(status, s.floor < 0 ? map.floor_of(s.rid) : s.floor, img);
+            map.compose(luigi, s.shown_floor.value_or(map.floor_of(s.rid)), img);
             const std::string path = std::string(argv[2]) + "/second-screen-" + s.name + ".png";
             write_png(path, img);
             std::printf("%s\n", path.c_str());

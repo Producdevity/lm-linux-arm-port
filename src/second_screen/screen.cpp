@@ -1,5 +1,6 @@
 #include "second_screen/screen.hpp"
 
+#include "game_memory.hpp"
 #include "gcrt/runtime.hpp"
 #include "second_screen/guide_map.hpp"
 
@@ -20,13 +21,10 @@
 namespace lm::second_screen {
 namespace {
 
-// Guest RAM (USA).
-constexpr std::uint32_t scene_address = 0x804d80a0;   // 2 in play
-constexpr std::uint32_t map_address = 0x804d80a4;     // 2 the mansion
-constexpr std::uint32_t rid_address = 0x804d91d0;     // Luigi's room
-constexpr std::uint32_t luigi_x = 0x803d8b6c, luigi_z = 0x803d8b74;
-constexpr std::uint32_t room_states = 0x803cdeb0 + 0xa0;  // u16 per RID, 0x2 once cleared
-// Luigi moves this far (world units, about a pixel of the 1F map) before the map is redrawn.
+constexpr std::uint32_t map_address = 0x804d80a4, map_mansion = 2;
+constexpr std::uint32_t luigi_rid = 0x804d91d0, luigi_x = 0x803d8b6c, luigi_z = 0x803d8b74;
+constexpr std::uint32_t room_states = 0x803cdeb0 + 0xa0, room_cleared = 2;
+// About a pixel of the 1F map.
 constexpr float move_threshold = 24.f;
 constexpr std::int64_t browse_timeout_ns = 5'000'000'000;
 
@@ -34,10 +32,9 @@ std::string disc;
 std::atomic<bool> opened{false};
 
 std::mutex status_mutex;
-Status shared;
+LuigiState shared;
 std::uint64_t serial = 0;
 
-// The floor picked on the touch screen, until browse_timeout_ns after the last tap.
 std::atomic<int> browse_floor{-1};
 std::atomic<std::int64_t> browse_until{0};
 std::atomic<int> shown_floor{1};
@@ -54,12 +51,12 @@ float read_f32(std::uint32_t address) {
     return f;
 }
 
-bool differs(const Status& a, const Status& b) {
+bool needs_redraw(const LuigiState& a, const LuigiState& b) {
     return a.in_mansion != b.in_mansion || a.rid != b.rid || a.cleared != b.cleared ||
            std::fabs(a.x - b.x) > move_threshold || std::fabs(a.z - b.z) > move_threshold;
 }
 
-// Screen thread state.
+// Used on the screen thread only.
 struct View {
     std::unique_ptr<GuideMap> map;
     bool failed = false;
@@ -127,8 +124,7 @@ bool load() {
     return true;
 }
 
-// The canvas scaled to fit the screen, centred: x, y, scale in screen pixels.
-void fit(std::uint32_t w, std::uint32_t h, float& x, float& y, float& scale) {
+void fit_canvas(std::uint32_t w, std::uint32_t h, float& x, float& y, float& scale) {
     scale = std::min(float(w) / canvas_width, float(h) / canvas_height);
     x = (float(w) - canvas_width * scale) / 2;
     y = (float(h) - canvas_height * scale) / 2;
@@ -137,21 +133,20 @@ void fit(std::uint32_t w, std::uint32_t h, float& x, float& y, float& scale) {
 void draw(const spo_screen_info* info, void*) {
     screen_w = info->width;
     screen_h = info->height;
-    Status status;
+    LuigiState luigi;
     std::uint64_t at;
     {
         std::lock_guard<std::mutex> lock(status_mutex);
-        status = shared;
+        luigi = shared;
         at = serial;
     }
-    // Title, file select, other maps and loading leave the screen dark.
-    if (!status.in_mansion || !load()) return;
-    int floor = view.map->floor_of(status.rid);
+    if (!luigi.in_mansion || !load()) return;
+    int floor = view.map->floor_of(luigi.rid);
     if (floor < 0) floor = view.drawn_floor >= 0 ? view.drawn_floor : 1;
     if (browse_floor >= 0 && now_ns() < browse_until) floor = browse_floor;
     shown_floor = floor;
     if (at != view.drawn_serial || floor != view.drawn_floor) {
-        view.map->compose(status, floor, view.image);
+        view.map->compose(luigi, floor, view.image);
         glBindTexture(GL_TEXTURE_2D, view.texture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, canvas_width, canvas_height, GL_RGBA, GL_UNSIGNED_BYTE, view.image.rgba.data());
@@ -159,7 +154,7 @@ void draw(const spo_screen_info* info, void*) {
         view.drawn_floor = floor;
     }
     float x, y, scale;
-    fit(info->width, info->height, x, y, scale);
+    fit_canvas(info->width, info->height, x, y, scale);
     const float w = float(info->width), h = float(info->height);
     glViewport(0, 0, GLsizei(info->width), GLsizei(info->height));
     glDisable(GL_BLEND);
@@ -173,11 +168,11 @@ void draw(const spo_screen_info* info, void*) {
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-// The event thread, under the overlay's lock. Taps on the arrows browse the floors.
+// On the event thread, under the overlay's lock.
 void touch(std::uint32_t, std::uint32_t phase, float tx, float ty, void*) {
     if (phase != SPO_TOUCH_DOWN || !screen_w || !screen_h) return;
     float x, y, scale;
-    fit(screen_w, screen_h, x, y, scale);
+    fit_canvas(screen_w, screen_h, x, y, scale);
     const float cx = (tx * float(screen_w) - x) / scale, cy = (ty * float(screen_h) - y) / scale;
     const int step = floor_step_at(cx, cy);
     if (!step) return;
@@ -208,27 +203,27 @@ void overlay_ready() {
 
 void retrace(std::uint64_t field) {
     if (!opened || field % 4) return;
-    Status s;
-    s.in_mansion = gcrt::read32(scene_address) == 2 && gcrt::read32(map_address) == 2;
+    LuigiState s;
+    s.in_mansion = gcrt::read32(game_memory::scene) == game_memory::scene_playing && gcrt::read32(map_address) == map_mansion;
     if (s.in_mansion) {
-        const std::uint32_t rid = gcrt::read32(rid_address);
+        const std::uint32_t rid = gcrt::read32(luigi_rid);
         s.rid = rid < room_count ? int(rid) : -1;
         s.x = read_f32(luigi_x);
         s.z = read_f32(luigi_z);
         for (int r = 0; r < room_count; ++r)
-            if (gcrt::read16(room_states + 2 * std::uint32_t(r)) & 2) s.cleared.set(std::size_t(r));
+            if (gcrt::read16(room_states + 2 * std::uint32_t(r)) & room_cleared) s.cleared.set(std::size_t(r));
     }
     bool changed;
     {
         std::lock_guard<std::mutex> lock(status_mutex);
-        changed = differs(s, shared);
+        changed = needs_redraw(s, shared);
         if (changed) {
             shared = s;
             ++serial;
         }
     }
-    // Browsing ended: back to Luigi's floor.
-    if (browse_floor >= 0 && now_ns() >= browse_until) {
+    const bool browsing_ended = browse_floor >= 0 && now_ns() >= browse_until;
+    if (browsing_ended) {
         browse_floor = -1;
         changed = true;
     }

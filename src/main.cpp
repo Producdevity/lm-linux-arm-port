@@ -1,5 +1,3 @@
-// Luigi's Mansion (USA). The game's code is translated from the player's disc at first
-// launch, or compiled in at build time for the reference build (LM_COMPILED).
 #include "gcrt/frontend.hpp"
 #ifdef LM_OVERLAY
 #include "game_options.hpp"

@@ -69,7 +69,6 @@ Bytes yay0(const Bytes& s) {
     return out;
 }
 
-// A RARC archive's files by name, ignoring directories.
 Bytes archive_file(const Bytes& a, std::string_view name) {
     if (a.size() < 0x40 || std::memcmp(a.data(), "RARC", 4) != 0) fail("not a RARC archive");
     const std::size_t data = 0x20 + be32(a, 0x0c);
@@ -94,7 +93,6 @@ using Rgba = std::array<std::uint8_t, 4>;
 
 Rgba rgb565(unsigned v) { return {std::uint8_t(((v >> 11) & 31) * 255 / 31), std::uint8_t(((v >> 5) & 63) * 255 / 63), std::uint8_t((v & 31) * 255 / 31), 255}; }
 
-// GX texture data to RGBA8: I4, I8, IA4, IA8, RGB565, RGB5A3, RGBA8 and CMPR.
 Image decode_texture(unsigned format, int width, int height, const Bytes& b, std::size_t at) {
     Image out{width, height, Bytes(std::size_t(width) * height * 4)};
     const auto put = [&](int x, int y, Rgba c) {
@@ -162,7 +160,6 @@ Image decode_texture(unsigned format, int width, int height, const Bytes& b, std
 
 Image bti(const Bytes& b) { return decode_texture(u8(b, 0), be16(b, 2), be16(b, 4), b, be32(b, 0x1c)); }
 
-// Disc files through the game's file table.
 class Disc {
 public:
     explicit Disc(const std::string& path) : image_(starlet::disc::open_disc_image(path)), volume_(*image_) {
@@ -184,7 +181,7 @@ private:
     std::optional<starlet::disc::FileTable> table_;
 };
 
-// Guest addresses in the USA executable.
+// In the USA executable.
 constexpr std::uint32_t room_table = 0x803021a0, room_table_count = 74, room_names = 0x80305f20;
 
 struct Dol {
@@ -209,13 +206,14 @@ struct RoomRecord {
     float x0 = 0, z0 = 0, x1 = 0, z1 = 0;
 };
 
-// The guide map model (/Iwamoto/map2/gidemap.bin): s16 positions, display lists and a
-// scene graph whose groups are floors, then areas, then rooms.
 struct Model {
     struct Node {
         int parent = -1, child = -1, next = -1;
         float min[3]{}, max[3]{};
-        std::vector<std::pair<int, int>> parts;  // (shader, batch)
+        struct Part {
+            int shader, batch;
+        };
+        std::vector<Part> parts;
     };
     Bytes b;
     std::vector<std::array<float, 3>> positions;
@@ -252,7 +250,7 @@ struct Model {
             const std::uint16_t count = be16(b, at + 0x4c);
             const std::uint32_t parts = graph + be32(b, at + 0x50);
             for (std::uint16_t i = 0; i < count; ++i)
-                n.parts.emplace_back(std::int16_t(be16(b, parts + 4 * i)), std::int16_t(be16(b, parts + 4 * i + 2)));
+                n.parts.push_back({std::int16_t(be16(b, parts + 4 * i)), std::int16_t(be16(b, parts + 4 * i + 2))});
             if (count) end = std::min(end, parts);
             nodes.push_back(std::move(n));
         }
@@ -268,8 +266,7 @@ struct Model {
         for (const int c : children(i)) leaves(c, out);
     }
 
-    // Triangles of a batch as position indices.
-    std::vector<std::array<int, 3>> triangles(int batch) const {
+    std::vector<std::array<int, 3>> position_triangles(int batch) const {
         const std::uint32_t at = batches + 0x18u * std::uint32_t(batch);
         const std::uint32_t size = std::uint32_t(be16(b, at + 2)) * 32, mask = be32(b, at + 4);
         std::uint32_t p = batches + be32(b, at + 12);
@@ -299,8 +296,7 @@ struct Model {
         return out;
     }
 
-    // Texture 0 of the model, which shades the map.
-    Image texture() const {
+    Image gradient() const {
         return decode_texture(u8(b, textures + 4), be16(b, textures), be16(b, textures + 2), b, textures + be32(b, textures + 8));
     }
 
@@ -312,17 +308,17 @@ struct Rect {
     bool contains(float px, float py) const { return px >= x && py >= y && px < x + w && py < y + h; }
 };
 
-// Layout, in the 640x480 space of the Game Boy Horror layouts.
 constexpr Rect map_area{168, 120, 352, 270};
 constexpr Rect name_area{112, 84, 416, 34};
 constexpr Rect selector_area{112, 150, 56, 200};
 constexpr Rect up_hit{112, 120, 64, 92}, down_hit{112, 212, 64, 184};
 
+// Values of Floor::room besides a room's RID + 1.
 constexpr std::uint8_t no_room = 0, other_part = 255;
 
 struct Floor {
-    std::vector<std::uint8_t> room;  // RID + 1 per map_area pixel; 0 empty, 255 not a room
-    std::vector<std::uint8_t> raised;  // parts drawn with the model's tinted shaders
+    std::vector<std::uint8_t> room;
+    std::vector<std::uint8_t> raised;
     float scale = 0, origin_x = 0, origin_z = 0;
     bool present = false;
 };
@@ -351,8 +347,7 @@ Rgba sample(const Image& img, float u, float v) {
 
 enum Flip { no_flip = 0, flip_y = 1 };
 
-// Draws a texture into a w x h box, multiplied by a colour.
-void draw(Image& dst, const Image& src, float x, float y, float w, float h, Rgba tint = {255, 255, 255, 255}, int flip = no_flip) {
+void draw_tinted(Image& dst, const Image& src, float x, float y, float w, float h, Rgba tint = {255, 255, 255, 255}, int flip = no_flip) {
     if (src.width == 0) return;
     for (int py = int(std::floor(y)); py < int(std::ceil(y + h)); ++py)
         for (int px = int(std::floor(x)); px < int(std::ceil(x + w)); ++px) {
@@ -370,8 +365,7 @@ void fill(Image& dst, Rect r, Rgba c) {
         for (int x = r.x; x < r.x + r.w; ++x) blend(dst, x, y, c, 255);
 }
 
-// The visible part of a label texture: its non-transparent columns and rows.
-Rect ink(const Image& img) {
+Rect visible_bounds(const Image& img) {
     int x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
     for (int y = 0; y < img.height; ++y)
         for (int x = 0; x < img.width; ++x)
@@ -394,26 +388,23 @@ struct GuideMap::Data {
 
 namespace {
 
-// A floor group's floor from the height of its rooms' tops; floors are 550 units apart.
-int floor_from_height(float top) { return std::clamp(int(std::lround(top / 550.f)), -1, 3) + 1; }
+constexpr float floor_spacing = 550.f;
+int floor_from_height(float top) { return std::clamp(int(std::lround(top / floor_spacing)), -1, 3) + 1; }
 
 int floor_from_record(int value) { return value == 0xff ? 0 : value >= 0 && value <= 3 ? value + 1 : -1; }
 
-// The Game Boy Horror frame (gbf_0.blo): the device's casing around a dark screen, its title,
-// and the screen's shadows and white edge lines, at the panes' authored rectangles.
+// The panes of gbf_0.blo at their authored rectangles.
 Image draw_frame(const Bytes& ui) {
     Image out{canvas_width, canvas_height, Bytes(std::size_t(canvas_width) * canvas_height * 4, 0)};
     for (std::size_t i = 3; i < out.rgba.size(); i += 4) out.rgba[i] = 255;
-    // bak1-4 (list_line.bti between the colours 211c21 transparent and 211c21 opaque).
     fill(out, {64, 72, 512, 408}, {0x21, 0x1c, 0x21, 255});
     const Image shadow = bti(archive_file(ui, "gbf_shadow.bti"));
-    draw(out, shadow, 112, 84, 416, 12, {0, 0, 0, 255});
-    draw(out, shadow, 112, 84, 12, 312, {0, 0, 0, 255});
-    draw(out, bti(archive_file(ui, "gbf_1.bti")), 8, 8, 624, 64);
-    draw(out, bti(archive_file(ui, "gbf_2.bti")), 8, 72, 56, 408);
-    draw(out, bti(archive_file(ui, "gbf_3.bti")), 576, 72, 56, 408);
-    draw(out, bti(archive_file(ui, "gbf_title.bti")), 169, 410, 304, 40);
-    // fra1-4: two-pixel white lines around the map view.
+    draw_tinted(out, shadow, 112, 84, 416, 12, {0, 0, 0, 255});
+    draw_tinted(out, shadow, 112, 84, 12, 312, {0, 0, 0, 255});
+    draw_tinted(out, bti(archive_file(ui, "gbf_1.bti")), 8, 8, 624, 64);
+    draw_tinted(out, bti(archive_file(ui, "gbf_2.bti")), 8, 72, 56, 408);
+    draw_tinted(out, bti(archive_file(ui, "gbf_3.bti")), 576, 72, 56, 408);
+    draw_tinted(out, bti(archive_file(ui, "gbf_title.bti")), 169, 410, 304, 40);
     fill(out, {111, 82, 418, 2}, {255, 255, 255, 255});
     fill(out, {111, 396, 418, 2}, {255, 255, 255, 255});
     fill(out, {110, 83, 2, 314}, {255, 255, 255, 255});
@@ -431,8 +422,7 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
     const Dol dol{disc.dol()};
     Model model(archive_file(guide, "gidemap.bin"));
 
-    // The map's shades are rows of its own gradient texture; raised parts use their shader's tint.
-    const Image gradient = model.texture();
+    const Image gradient = model.gradient();
     const auto row = [&](int y) {
         const std::uint8_t* p = &gradient.rgba[std::size_t(std::clamp(y, 0, gradient.height - 1)) * gradient.width * 4];
         return Rgba{p[0], p[1], p[2], 255};
@@ -457,8 +447,8 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
     }
     d.room_floor.fill(-1);
 
-    // Floor groups are the children of node 1; their grandchildren are rooms, which match the
-    // game's room records on the same floor by overlap.
+    // gidemap.bin nests floors under node 1, then areas, then rooms, without RIDs: rooms are matched
+    // to the game's room records by overlap.
     if (model.nodes.size() < 2) fail("guide map without floors");
     struct Part {
         int floor, rid;
@@ -470,7 +460,7 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
         model.leaves(group, leaves);
         float top = -1e9f;
         for (const int l : leaves)
-            if (model.nodes[l].parts.front().first == 0) top = std::max(top, model.nodes[l].max[1]);
+            if (model.nodes[l].parts.front().shader == 0) top = std::max(top, model.nodes[l].max[1]);
         const int floor = floor_from_height(top);
         for (const int area : model.children(group))
             for (const int room : model.children(area)) {
@@ -493,18 +483,16 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
                 if (part.rid >= 0) d.room_floor[part.rid] = floor;
                 parts.push_back(std::move(part));
             }
-        // Parts of the floor outside any room group.
-        Part rest{floor, -2, {}};
+        Part outside_rooms{floor, -2, {}};
         for (const int l : leaves) {
             bool in_room = false;
             for (const auto& p : parts)
                 if (p.floor == floor && std::find(p.leaves.begin(), p.leaves.end(), l) != p.leaves.end()) in_room = true;
-            if (!in_room) rest.leaves.push_back(l);
+            if (!in_room) outside_rooms.leaves.push_back(l);
         }
-        if (!rest.leaves.empty()) parts.push_back(std::move(rest));
+        if (!outside_rooms.leaves.empty()) parts.push_back(std::move(outside_rooms));
     }
 
-    // Each floor fills the map area at its own scale, north up.
     for (int f = 0; f < floor_count; ++f) {
         Floor& floor = d.floors[f];
         float x0 = 1e9f, z0 = 1e9f, x1 = -1e9f, z1 = -1e9f;
@@ -527,7 +515,7 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
             const std::uint8_t id = p.rid >= 0 ? std::uint8_t(p.rid + 1) : other_part;
             for (const int l : p.leaves)
                 for (const auto& [shader, batch] : model.nodes[l].parts)
-                    for (const auto& t : model.triangles(batch)) {
+                    for (const auto& t : model.position_triangles(batch)) {
                         std::array<float, 3> sx{}, sy{}, h{};
                         for (int k = 0; k < 3; ++k) {
                             const auto& v = model.positions.at(std::size_t(t[k]));
@@ -559,7 +547,6 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
         }
     }
 
-    // Labels: floor names, and each room's name texture as the game's room-name table lists it.
     const char* floor_names[floor_count]{"e_b1.bti", "e_1f.bti", "e_2f.bti", "e_3f.bti", "e_roof.bti"};
     for (int f = 0; f < floor_count; ++f) d.floor_label[f] = bti(archive_file(ui, floor_names[f]));
     for (int rid = 0; rid < room_count; ++rid) {
@@ -586,12 +573,12 @@ int floor_step_at(float x, float y) {
     return 0;
 }
 
-void GuideMap::compose(const Status& status, int view, Image& out) const {
+void GuideMap::compose(const LuigiState& luigi, int shown_floor, Image& out) const {
     const Data& d = *data_;
     out = d.frame;
-    view = std::clamp(view, 0, floor_count - 1);
-    const Floor& floor = d.floors[view];
-    const int luigi_floor = floor_of(status.rid);
+    shown_floor = std::clamp(shown_floor, 0, floor_count - 1);
+    const Floor& floor = d.floors[shown_floor];
+    const int luigi_floor = floor_of(luigi.rid);
 
     if (floor.present) {
         const auto at = [&](int x, int y) {
@@ -603,45 +590,43 @@ void GuideMap::compose(const Status& status, int view, Image& out) const {
                 if (id == no_room) continue;
                 const bool edge = at(x - 1, y) != id || at(x + 1, y) != id || at(x, y - 1) != id || at(x, y + 1) != id;
                 const int rid = id == other_part ? -1 : id - 1;
-                const bool lit = rid >= 0 && status.cleared[std::size_t(rid)];
+                const bool lit = rid >= 0 && luigi.cleared[std::size_t(rid)];
                 Rgba c = edge ? (lit ? d.lit_edge : d.dark_edge) : (lit ? d.lit_fill : d.dark_fill);
                 if (floor.raised[std::size_t(y) * map_area.w + x]) c = d.raised;
-                if (rid >= 0 && rid == status.rid && !edge)
+                if (rid >= 0 && rid == luigi.rid && !edge)
                     for (int k = 0; k < 3; ++k) c[k] = std::uint8_t((c[k] + 2 * d.raised[k]) / 3);
                 blend(out, map_area.x + x, map_area.y + y, c, 255);
             }
-        if (view == luigi_floor) {
-            const float lx = map_area.x + (status.x - floor.origin_x) * floor.scale;
-            const float ly = map_area.y + (status.z - floor.origin_z) * floor.scale;
-            draw(out, d.luigi, lx - 14, ly - 14, 28, 28);
+        if (shown_floor == luigi_floor) {
+            const float lx = map_area.x + (luigi.x - floor.origin_x) * floor.scale;
+            const float ly = map_area.y + (luigi.z - floor.origin_z) * floor.scale;
+            draw_tinted(out, d.luigi, lx - 14, ly - 14, 28, 28);
         }
     }
 
-    // Floor selector: the map screen's stick between its up and down arrows, and the floor's name.
     const int cx = selector_area.x + selector_area.w / 2;
-    const Rect label = ink(d.floor_label[view]);
+    const Rect label = visible_bounds(d.floor_label[shown_floor]);
     float label_h = 26.f, label_w = label.w * label_h / label.h;
     if (label_w > selector_area.w - 4) label_h *= (selector_area.w - 4) / label_w, label_w = float(selector_area.w - 4);
-    if (view + 1 < floor_count && d.floors[view + 1].present) draw(out, d.arrow, cx - 15, 170, 30, 15);
-    draw(out, d.stick, cx - 14, 196, 28, 32);
-    if (view > 0 && d.floors[view - 1].present) draw(out, d.arrow, cx - 15, 238, 30, 15, {255, 255, 255, 255}, flip_y);
+    if (shown_floor + 1 < floor_count && d.floors[shown_floor + 1].present) draw_tinted(out, d.arrow, cx - 15, 170, 30, 15);
+    draw_tinted(out, d.stick, cx - 14, 196, 28, 32);
+    if (shown_floor > 0 && d.floors[shown_floor - 1].present) draw_tinted(out, d.arrow, cx - 15, 238, 30, 15, {255, 255, 255, 255}, flip_y);
     Image cropped{label.w, label.h, Bytes(std::size_t(label.w) * label.h * 4)};
     for (int y = 0; y < label.h; ++y)
-        std::memcpy(&cropped.rgba[std::size_t(y) * label.w * 4], &d.floor_label[view].rgba[(std::size_t(label.y + y) * d.floor_label[view].width + label.x) * 4], std::size_t(label.w) * 4);
-    const Rgba label_tint = view == luigi_floor ? Rgba{255, 255, 255, 255} : Rgba{d.lit_fill[0], d.lit_fill[1], d.lit_fill[2], 255};
-    draw(out, cropped, cx - label_w / 2, 268 + (26 - label_h) / 2, label_w, label_h, label_tint);
+        std::memcpy(&cropped.rgba[std::size_t(y) * label.w * 4], &d.floor_label[shown_floor].rgba[(std::size_t(label.y + y) * d.floor_label[shown_floor].width + label.x) * 4], std::size_t(label.w) * 4);
+    const Rgba label_tint = shown_floor == luigi_floor ? Rgba{255, 255, 255, 255} : Rgba{d.lit_fill[0], d.lit_fill[1], d.lit_fill[2], 255};
+    draw_tinted(out, cropped, cx - label_w / 2, 268 + (26 - label_h) / 2, label_w, label_h, label_tint);
 
-    // Luigi's room: his icon and the room's name, as the room-name banner shows it.
-    if (status.rid >= 0 && status.rid < room_count && d.room_name[status.rid].width) {
-        const Image& name = d.room_name[status.rid];
-        const Rect r = ink(name);
+    if (luigi.rid >= 0 && luigi.rid < room_count && d.room_name[luigi.rid].width) {
+        const Image& name = d.room_name[luigi.rid];
+        const Rect r = visible_bounds(name);
         const float w = 28 + 8 + r.w;
         const float x = name_area.x + (name_area.w - w) / 2, y = name_area.y + (name_area.h - 28) / 2.f;
-        draw(out, d.luigi, x, y, 28, 28);
+        draw_tinted(out, d.luigi, x, y, 28, 28);
         Image crop{r.w, r.h, Bytes(std::size_t(r.w) * r.h * 4)};
         for (int row = 0; row < r.h; ++row)
             std::memcpy(&crop.rgba[std::size_t(row) * r.w * 4], &name.rgba[(std::size_t(r.y + row) * name.width + r.x) * 4], std::size_t(r.w) * 4);
-        draw(out, crop, x + 36, y + (28 - r.h) / 2.f, float(r.w), float(r.h));
+        draw_tinted(out, crop, x + 36, y + (28 - r.h) / 2.f, float(r.w), float(r.h));
     }
 }
 

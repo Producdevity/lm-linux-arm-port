@@ -1,5 +1,7 @@
 #include "game_options.hpp"
 
+#include "game_memory.hpp"
+
 #include "gcrt/input.hpp"
 #include "gcrt/runtime.hpp"
 
@@ -10,13 +12,13 @@
 namespace lm::options {
 namespace {
 
-// Guest RAM (USA).
-constexpr std::uint32_t scene_address = 0x804d80a0;    // 2 in play
-constexpr std::uint32_t view_address = 0x804d80c4;     // 0 the room, 1 pause, 2 map, 3 items, 4 looking around
-constexpr std::uint32_t script_address = 0x803d2d4c;   // the running event's next command, 0 without one
+constexpr std::uint32_t view_address = 0x804d80c4, view_room = 0, view_looking_around = 4;
+constexpr std::uint32_t event_command_address = 0x803d2d4c;
 
-std::atomic<int> stick_up{0};     // 1: aims up
-std::atomic<int> flashlight{0};   // 1: B toggles it
+enum StickUp { aims_down, aims_up };
+enum FlashlightButton { hold_for_off, press_to_toggle };
+std::atomic<int> stick_up{aims_down};
+std::atomic<int> flashlight{hold_for_off};
 
 std::uint8_t mirrored(std::uint8_t axis) { return static_cast<std::uint8_t>(axis ? 256 - axis : 255); }
 
@@ -44,15 +46,15 @@ void register_page() {
 }
 
 void adjust(gcrt::PadState& pad) {
-    const bool playing = gcrt::read32(scene_address) == 2;
-    if (!playing || flashlight != 1) flashlight_off = false;
+    const bool playing = gcrt::read32(game_memory::scene) == game_memory::scene_playing;
+    if (!playing || flashlight != press_to_toggle) flashlight_off = false;
     if (!playing) return;
     const std::uint32_t view = gcrt::read32(view_address);
-    if (stick_up == 1) {
+    if (stick_up == aims_up) {
         pad.cstick_y = mirrored(pad.cstick_y);
-        if (view == 4) pad.stick_y = mirrored(pad.stick_y);
+        if (view == view_looking_around) pad.stick_y = mirrored(pad.stick_y);
     }
-    if (flashlight == 1) toggle_flashlight(pad, view == 0 && !gcrt::read32(script_address));
+    if (flashlight == press_to_toggle) toggle_flashlight(pad, view == view_room && !gcrt::read32(event_command_address));
 }
 
 } // namespace lm::options
