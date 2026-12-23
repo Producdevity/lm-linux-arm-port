@@ -1,11 +1,11 @@
 # Luigi's Mansion Linux ARM
 
 Luigi's Mansion running natively on Linux ARM handhelds through
-[PortMaster](https://portmaster.games). No emulator: on first launch
+[PortMaster](https://portmaster.games). On first launch
 [gekko-recomp](https://github.com/Producdevity/gekko-recomp) translates the game's
-PowerPC code from your own disc into native AArch64 code and keeps it on the
-device. [Starlet](https://github.com/Producdevity/starlet) draws the game and
-reads the disc.
+code from your own disc into ARM code and saves it on the device.
+[Starlet](https://github.com/Producdevity/starlet) draws the game and reads the
+disc.
 
 <p align="center"><img src="docs/screenshot.jpg" alt="Luigi's Mansion running on a handheld" width="480"></p>
 
@@ -27,7 +27,7 @@ every room, with short dips to about 25 in the busiest moments.
 ## Layout
 
 - `config`: the game's recompiler configuration and Yasiki's function list.
-- `src`: the port's entry point and the second-screen map.
+- `src`: the port's entry point, options, game fixes and second-screen map.
 - `third_party/gc-recomp`: the pinned recompiler and runtime, with Starlet and
   the [in-game menu and performance overlay](https://github.com/Producdevity/sbc-port-overlay)
   inside it. Use `-DGC_RECOMP_DIR=/path` to build against another checkout.
