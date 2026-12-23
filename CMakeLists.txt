@@ -29,7 +29,7 @@ if(NOT EXISTS "${GC_RECOMP_DIR}/CMakeLists.txt")
 endif()
 add_subdirectory("${GC_RECOMP_DIR}" gc-recomp)
 
-add_executable(luigi src/main.cpp)
+add_executable(luigi src/main.cpp src/game_fixes.cpp)
 target_link_libraries(luigi PRIVATE gcrt_frontend)
 # Through gekko-recomp's overlay: the menu's Game tab and the Game Boy Horror map on a second screen.
 if(TARGET spo::static)
@@ -55,7 +55,7 @@ if(LM_DISC)
         list(APPEND recompile_args RECOMPILER "${GC_RECOMPILER}")
     endif()
     gc_recompile(glme01_code ${recompile_args})
-    add_executable(luigi-c src/main.cpp)
+    add_executable(luigi-c src/main.cpp src/game_fixes.cpp)
     target_compile_definitions(luigi-c PRIVATE LM_COMPILED)
     target_link_libraries(luigi-c PRIVATE glme01_code gcrt_frontend)
     # Exported symbols let the in-process sampler name recompiled functions.
