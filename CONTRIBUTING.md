@@ -32,6 +32,12 @@ other ports share belongs in [Starlet](https://github.com/Producdevity/starlet).
 - Test on a handheld through its frontend and the PortMaster launcher, and name the device,
   firmware and GPU driver (for example Mali r20p0 or Panfrost).
 
+## Comments
+
+Comments are rare, factual and short. Write one only for something the code cannot show: a hardware
+or format fact, or the reason for a choice that looks wrong. Prefer a clear name over a comment.
+Do not describe what the code does, its history, or how it was tested.
+
 ## Game data
 
 Keep game files out of the repository: disc images, executables, extracted assets, saves,
