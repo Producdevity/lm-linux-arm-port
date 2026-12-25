@@ -1,7 +1,7 @@
 # Luigi's Mansion Linux ARM
 
 Luigi's Mansion running natively on Linux ARM handhelds through
-[PortMaster](https://portmaster.games). On first launch
+[PortMaster](https://portmaster.games). On the first launch
 [gekko-recomp](https://github.com/Producdevity/gekko-recomp) translates the game's
 code from your own disc into ARM code and saves it on the device.
 [Starlet](https://github.com/Producdevity/starlet) draws the game and reads the
@@ -17,25 +17,24 @@ This is an unofficial fan project, not affiliated with Nintendo.
 
 ## Status
 
-Playable on Allwinner H700 handhelds under muOS and KNULLI, and it has booted
+Playable on Allwinner H700 handhelds under muOS and KNULLI. It has also booted
 on ROCKNIX and on AmberELEC (R36S). Scripted runs get through Boolossus into
 Area 4 with saves made by the game. King Boo hasn't been reached yet.
 
 The game runs at 30 fps on the console. An RG35XX-H holds 30 fps in nearly
-every room, with short dips to about 25 in the busiest moments.
+every room, with short dips to about 25.
 
 ## Layout
 
 - `config`: the game's recompiler configuration and Yasiki's function list.
 - `src`: the port's entry point, options, game fixes and second-screen map.
 - `third_party/gc-recomp`: the pinned recompiler and runtime, with Starlet and
-  the [in-game menu and performance overlay](https://github.com/Producdevity/sbc-port-overlay)
-  inside it. Use `-DGC_RECOMP_DIR=/path` to build against another checkout.
+  the [settings menu and performance overlay](https://github.com/Producdevity/sbc-port-overlay)
+  inside it. `-DGC_RECOMP_DIR=/path` builds against another checkout.
 - `packaging/ports/luigismansion`: the PortMaster launcher and package files.
-- `tools/package-portmaster.sh`: builds the PortMaster zip from a build
-  directory.
+- `tools/package-portmaster.sh`: builds the PortMaster zip.
 
-## Build for a handheld
+## Build
 
 Clone with the submodules:
 
@@ -43,8 +42,8 @@ Clone with the submodules:
 git clone --recurse-submodules https://github.com/Producdevity/lm-linux-arm-port.git
 ```
 
-Cross-compile with clang and a Debian bullseye arm64 sysroot that has SDL2 and
-GLES 3 development files:
+Cross-compile with clang and a Debian bullseye arm64 sysroot that has the SDL2
+and GLES 3 development files:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -53,6 +52,11 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DSTARLET_GLES_INCLUDE_DIR=<sysroot>/usr/include \
   -DSTARLET_GLES_LIBRARY=<sysroot>/usr/lib/aarch64-linux-gnu/libGLESv2.so
 cmake --build build --target luigi
+```
+
+## Package
+
+```sh
 tools/package-portmaster.sh build dist
 ```
 
@@ -64,7 +68,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). gekko-recomp and Starlet are GPL-3.0 too. The
+GPL-3.0, see [LICENSE](LICENSE). gekko-recomp and Starlet are GPL-3.0, the
 function list from [Yasiki](https://github.com/Moddimation/Yasiki), the Luigi's
 Mansion decompilation, is CC0, and the Zstandard decoder is BSD. Details are in
 [THIRD_PARTY.md](THIRD_PARTY.md). Code translated from your disc stays the
