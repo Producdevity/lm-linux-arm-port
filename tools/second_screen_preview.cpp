@@ -1,6 +1,6 @@
 // Renders the second screen for sample states into PNG files, without a device or a GPU.
 //   second-screen-preview DISC OUT_DIR
-// The luigi build has the target; on a desktop host, from the repository root:
+// The luigi build has the target. To build it on a desktop, from the repository root:
 //   S=third_party/gc-recomp/third_party/starlet
 //   cc -O2 -c -DZSTD_DISABLE_ASM=1 -I$S/third_party/zstd/lib $S/third_party/zstd/lib/{common,decompress}/*.c
 //   c++ -std=c++17 -O2 -Isrc -I$S/include tools/second_screen_preview.cpp src/second_screen/guide_map.cpp \

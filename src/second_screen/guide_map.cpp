@@ -393,7 +393,7 @@ int floor_from_height(float top) { return std::clamp(int(std::lround(top / floor
 
 int floor_from_record(int value) { return value == 0xff ? 0 : value >= 0 && value <= 3 ? value + 1 : -1; }
 
-// The panes of gbf_0.blo at their authored rectangles.
+// gbf_0.blo's panes at their authored rectangles.
 Image draw_frame(const Bytes& ui) {
     Image out{canvas_width, canvas_height, Bytes(std::size_t(canvas_width) * canvas_height * 4, 0)};
     for (std::size_t i = 3; i < out.rgba.size(); i += 4) out.rgba[i] = 255;
@@ -447,8 +447,8 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
     }
     d.room_floor.fill(-1);
 
-    // gidemap.bin nests floors under node 1, then areas, then rooms, without RIDs: rooms are matched
-    // to the game's room records by overlap.
+    // gidemap.bin nests floors under node 1, then areas, then rooms, without RIDs: rooms are
+    // matched to the game's room records by overlap.
     if (model.nodes.size() < 2) fail("guide map without floors");
     struct Part {
         int floor, rid;

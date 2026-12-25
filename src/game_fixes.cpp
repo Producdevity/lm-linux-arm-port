@@ -1,4 +1,4 @@
-// Faults and needless work of the game itself, changed through `hle` and `wrap` lines in config/GLME01.cfg.
+// Bugs and needless work of the game itself, replaced through config/GLME01.cfg.
 #include "gcrt/recomp.h"
 #include "gcrt/runtime.hpp"
 

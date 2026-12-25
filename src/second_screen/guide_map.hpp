@@ -30,7 +30,6 @@ int floor_step_at(float x, float y);
 
 class GuideMap {
 public:
-    // Throws std::runtime_error.
     explicit GuideMap(const std::string& disc_path);
     ~GuideMap();
 
