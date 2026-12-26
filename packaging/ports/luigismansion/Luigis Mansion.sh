@@ -47,6 +47,7 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 $ESUDO chmod +x "$GAMEDIR/luigi.${DEVICE_ARCH}"
 mkdir -p saves cache
 
+export HOTKEY="${HOTKEY:-back}"
 $GPTOKEYB "luigi.${DEVICE_ARCH}" &
 pm_platform_helper "$GAMEDIR/luigi.${DEVICE_ARCH}"
 ./luigi.${DEVICE_ARCH} "$disc" saves cache
