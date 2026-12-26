@@ -1,4 +1,3 @@
-// Bugs and needless work of the game itself, replaced through config/GLME01.cfg.
 #include "gcrt/recomp.h"
 #include "gcrt/runtime.hpp"
 

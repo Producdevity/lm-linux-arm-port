@@ -24,7 +24,6 @@ namespace {
 constexpr std::uint32_t map_address = 0x804d80a4, map_mansion = 2;
 constexpr std::uint32_t luigi_rid = 0x804d91d0, luigi_x = 0x803d8b6c, luigi_z = 0x803d8b74;
 constexpr std::uint32_t room_states = 0x803cdeb0 + 0xa0, room_cleared = 2;
-// About a pixel of the 1F map.
 constexpr float move_threshold = 24.f;
 constexpr std::int64_t browse_timeout_ns = 5'000'000'000;
 
