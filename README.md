@@ -20,7 +20,7 @@ This is an unofficial fan project, not affiliated with Nintendo.
 Playable on Allwinner H700 handhelds under muOS and KNULLI. It has also booted
 on ROCKNIX and on AmberELEC (R36S). Scripted runs get through Boolossus into
 Area 4 with saves made by the game. The King Boo fight and the ending work in a
-scripted run on a PC, but haven't been played on a handheld yet.
+scripted run on the RG35XX SP.
 
 The game runs at 30 fps on the console. An RG35XX-H holds 30 fps in nearly
 every room, with short dips to about 25.
