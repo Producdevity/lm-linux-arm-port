@@ -39,7 +39,8 @@ void write_png(const std::string& path, const lm::second_screen::Image& img) {
     std::vector<std::uint8_t> raw;
     for (int y = 0; y < img.height; ++y) {
         raw.push_back(0);
-        raw.insert(raw.end(), img.rgba.begin() + std::ptrdiff_t(y) * img.width * 4, img.rgba.begin() + std::ptrdiff_t(y + 1) * img.width * 4);
+        raw.insert(raw.end(), img.rgba.begin() + std::ptrdiff_t(y) * img.width * 4,
+                   img.rgba.begin() + std::ptrdiff_t(y + 1) * img.width * 4);
     }
     std::vector<std::uint8_t> z{0x78, 0x01};
     std::uint32_t a = 1, b = 0;

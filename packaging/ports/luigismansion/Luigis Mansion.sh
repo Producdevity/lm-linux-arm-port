@@ -19,13 +19,16 @@ get_controls
 GAMEDIR="/$directory/ports/luigismansion"
 cd "$GAMEDIR"
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
-echo "Package: $(cat VERSION 2>/dev/null || echo unknown)"
+echo "Package: $(cat VERSION 2> /dev/null || echo unknown)"
 echo "Device: $DEVICE_NAME ($DEVICE_CPU, ${DEVICE_RAM} GB), $CFW_NAME $CFW_VERSION, PortMaster $PM_VERSION, kernel $(uname -r)"
 
 disc=""
 for f in gamefiles/*; do
   case "${f,,}" in
-    *.iso|*.gcm|*.rvz) disc="$f"; break ;;
+    *.iso | *.gcm | *.rvz)
+      disc="$f"
+      break
+      ;;
   esac
 done
 if [ -z "$disc" ]; then
@@ -59,7 +62,7 @@ status=$?
 
 if [ "$status" -gt 128 ] && [ "$status" -ne 143 ]; then
   echo "The game was stopped by signal $((status - 128))."
-  dmesg 2>/dev/null | grep -i -A2 "luigi" | tail -n 12
+  dmesg 2> /dev/null | grep -i -A2 "luigi" | tail -n 12
 fi
 
 pm_finish

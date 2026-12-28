@@ -91,7 +91,10 @@ Bytes archive_file(const Bytes& a, std::string_view name) {
 
 using Rgba = std::array<std::uint8_t, 4>;
 
-Rgba rgb565(unsigned v) { return {std::uint8_t(((v >> 11) & 31) * 255 / 31), std::uint8_t(((v >> 5) & 63) * 255 / 63), std::uint8_t((v & 31) * 255 / 31), 255}; }
+Rgba rgb565(unsigned v) {
+    return {std::uint8_t(((v >> 11) & 31) * 255 / 31), std::uint8_t(((v >> 5) & 63) * 255 / 63),
+            std::uint8_t((v & 31) * 255 / 31), 255};
+}
 
 Image decode_texture(unsigned format, int width, int height, const Bytes& b, std::size_t at) {
     Image out{width, height, Bytes(std::size_t(width) * height * 4)};
@@ -114,7 +117,8 @@ Image decode_texture(unsigned format, int width, int height, const Bytes& b, std
                     const std::uint32_t bits = be32(b, at + 4);
                     for (int y = 0; y < 4; ++y)
                         for (int x = 0; x < 4; ++x)
-                            put(tx + (sub & 1) * 4 + x, ty + (sub >> 1) * 4 + y, p[(bits >> (30 - 2 * (y * 4 + x))) & 3]);
+                            put(tx + (sub & 1) * 4 + x, ty + (sub >> 1) * 4 + y,
+                                p[(bits >> (30 - 2 * (y * 4 + x))) & 3]);
                 }
         return out;
     }
@@ -129,8 +133,11 @@ Image decode_texture(unsigned format, int width, int height, const Bytes& b, std
     int tile_w, tile_h, bits;
     switch (format) {
     case 0: tile_w = 8, tile_h = 8, bits = 4; break;
-    case 1: case 2: tile_w = 8, tile_h = 4, bits = 8; break;
-    case 3: case 4: case 5: tile_w = 4, tile_h = 4, bits = 16; break;
+    case 1:
+    case 2: tile_w = 8, tile_h = 4, bits = 8; break;
+    case 3:
+    case 4:
+    case 5: tile_w = 4, tile_h = 4, bits = 16; break;
     default: fail("unsupported texture format " + std::to_string(format));
     }
     std::size_t texel = 0;
@@ -145,13 +152,19 @@ Image decode_texture(unsigned format, int width, int height, const Bytes& b, std
                     } else if (bits == 8) {
                         const unsigned v = u8(b, at + texel);
                         if (format == 1) c = {std::uint8_t(v), std::uint8_t(v), std::uint8_t(v), std::uint8_t(v)};
-                        else c = {std::uint8_t((v & 15) * 17), std::uint8_t((v & 15) * 17), std::uint8_t((v & 15) * 17), std::uint8_t((v >> 4) * 17)};
+                        else
+                            c = {std::uint8_t((v & 15) * 17), std::uint8_t((v & 15) * 17), std::uint8_t((v & 15) * 17),
+                                 std::uint8_t((v >> 4) * 17)};
                     } else {
                         const unsigned v = be16(b, at + texel * 2);
                         if (format == 3) c = {std::uint8_t(v), std::uint8_t(v), std::uint8_t(v), std::uint8_t(v >> 8)};
                         else if (format == 4) c = rgb565(v);
-                        else if (v & 0x8000) c = {std::uint8_t(((v >> 10) & 31) * 255 / 31), std::uint8_t(((v >> 5) & 31) * 255 / 31), std::uint8_t((v & 31) * 255 / 31), 255};
-                        else c = {std::uint8_t(((v >> 8) & 15) * 17), std::uint8_t(((v >> 4) & 15) * 17), std::uint8_t((v & 15) * 17), std::uint8_t(((v >> 12) & 7) * 255 / 7)};
+                        else if (v & 0x8000)
+                            c = {std::uint8_t(((v >> 10) & 31) * 255 / 31), std::uint8_t(((v >> 5) & 31) * 255 / 31),
+                                 std::uint8_t((v & 31) * 255 / 31), 255};
+                        else
+                            c = {std::uint8_t(((v >> 8) & 15) * 17), std::uint8_t(((v >> 4) & 15) * 17),
+                                 std::uint8_t((v & 15) * 17), std::uint8_t(((v >> 12) & 7) * 255 / 7)};
                     }
                     put(tx + x, ty + y, c);
                 }
@@ -188,7 +201,8 @@ struct Dol {
     Bytes bytes;
     std::size_t offset_of(std::uint32_t address, std::size_t size) const {
         for (int i = 0; i < 18; ++i) {
-            const std::uint32_t file = be32(bytes, 4 * i), start = be32(bytes, 0x48 + 4 * i), length = be32(bytes, 0x90 + 4 * i);
+            const std::uint32_t file = be32(bytes, 4 * i), start = be32(bytes, 0x48 + 4 * i),
+                                length = be32(bytes, 0x90 + 4 * i);
             if (length && address >= start && address + size <= start + length) return file + (address - start);
         }
         fail("address outside the executable");
@@ -196,7 +210,8 @@ struct Dol {
     std::uint32_t word(std::uint32_t address) const { return be32(bytes, offset_of(address, 4)); }
     std::string text(std::uint32_t address) const {
         std::string s;
-        for (std::size_t at = offset_of(address, 1); at < bytes.size() && bytes[at] && s.size() < 128; ++at) s += char(bytes[at]);
+        for (std::size_t at = offset_of(address, 1); at < bytes.size() && bytes[at] && s.size() < 128; ++at)
+            s += char(bytes[at]);
         return s;
     }
 };
@@ -230,7 +245,8 @@ struct Model {
             return end;
         };
         for (std::uint32_t at = off[2]; at + 6 <= section_end(off[2]); at += 6)
-            positions.push_back({float(std::int16_t(be16(b, at))), float(std::int16_t(be16(b, at + 2))), float(std::int16_t(be16(b, at + 4)))});
+            positions.push_back({float(std::int16_t(be16(b, at))), float(std::int16_t(be16(b, at + 2))),
+                                 float(std::int16_t(be16(b, at + 4)))});
         for (std::uint32_t at = off[10]; at + 0x28 <= section_end(off[10]); at += 0x28)
             shader_tints.push_back({u8(b, at + 3), u8(b, at + 4), u8(b, at + 5), u8(b, at + 6)});
         batches = off[11];
@@ -297,7 +313,8 @@ struct Model {
     }
 
     Image gradient() const {
-        return decode_texture(u8(b, textures + 4), be16(b, textures), be16(b, textures + 2), b, textures + be32(b, textures + 8));
+        return decode_texture(u8(b, textures + 4), be16(b, textures), be16(b, textures + 2), b,
+                              textures + be32(b, textures + 8));
     }
 
     std::uint32_t batches = 0, textures = 0;
@@ -347,7 +364,8 @@ Rgba sample(const Image& img, float u, float v) {
 
 enum Flip { no_flip = 0, flip_y = 1 };
 
-void draw_tinted(Image& dst, const Image& src, float x, float y, float w, float h, Rgba tint = {255, 255, 255, 255}, int flip = no_flip) {
+void draw_tinted(Image& dst, const Image& src, float x, float y, float w, float h, Rgba tint = {255, 255, 255, 255},
+                 int flip = no_flip) {
     if (src.width == 0) return;
     for (int py = int(std::floor(y)); py < int(std::ceil(y + h)); ++py)
         for (int px = int(std::floor(x)); px < int(std::ceil(x + w)); ++px) {
@@ -430,7 +448,8 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
     d.lit_edge = row(0);
     d.lit_fill = row(gradient.height / 4);
     d.dark_edge = row(gradient.height / 2);
-    d.dark_fill = {std::uint8_t(d.dark_edge[0] / 2), std::uint8_t(d.dark_edge[1] / 2), std::uint8_t(d.dark_edge[2] / 2), 255};
+    d.dark_fill = {std::uint8_t(d.dark_edge[0] / 2), std::uint8_t(d.dark_edge[1] / 2), std::uint8_t(d.dark_edge[2] / 2),
+                   255};
     d.raised = model.shader_tints.size() > 1 ? model.shader_tints[1] : d.lit_edge;
 
     std::vector<RoomRecord> records;
@@ -487,7 +506,8 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
         for (const int l : leaves) {
             bool in_room = false;
             for (const auto& p : parts)
-                if (p.floor == floor && std::find(p.leaves.begin(), p.leaves.end(), l) != p.leaves.end()) in_room = true;
+                if (p.floor == floor && std::find(p.leaves.begin(), p.leaves.end(), l) != p.leaves.end())
+                    in_room = true;
             if (!in_room) outside_rooms.leaves.push_back(l);
         }
         if (!outside_rooms.leaves.empty()) parts.push_back(std::move(outside_rooms));
@@ -526,9 +546,11 @@ GuideMap::GuideMap(const std::string& disc_path) : data_(std::make_unique<Data>(
                         const float area = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sx[2] - sx[0]) * (sy[1] - sy[0]);
                         if (std::fabs(area) < 1e-6f) continue;
                         const int bx0 = std::max(0, int(std::floor(*std::min_element(sx.begin(), sx.end()))));
-                        const int bx1 = std::min(map_area.w - 1, int(std::ceil(*std::max_element(sx.begin(), sx.end()))));
+                        const int bx1 =
+                            std::min(map_area.w - 1, int(std::ceil(*std::max_element(sx.begin(), sx.end()))));
                         const int by0 = std::max(0, int(std::floor(*std::min_element(sy.begin(), sy.end()))));
-                        const int by1 = std::min(map_area.h - 1, int(std::ceil(*std::max_element(sy.begin(), sy.end()))));
+                        const int by1 =
+                            std::min(map_area.h - 1, int(std::ceil(*std::max_element(sy.begin(), sy.end()))));
                         for (int y = by0; y <= by1; ++y)
                             for (int x = bx0; x <= bx1; ++x) {
                                 const float qx = x + 0.5f, qy = y + 0.5f;
@@ -582,7 +604,8 @@ void GuideMap::compose(const LuigiState& luigi, int shown_floor, Image& out) con
 
     if (floor.present) {
         const auto at = [&](int x, int y) {
-            return x < 0 || y < 0 || x >= map_area.w || y >= map_area.h ? no_room : floor.room[std::size_t(y) * map_area.w + x];
+            return x < 0 || y < 0 || x >= map_area.w || y >= map_area.h ? no_room
+                                                                        : floor.room[std::size_t(y) * map_area.w + x];
         };
         for (int y = 0; y < map_area.h; ++y)
             for (int x = 0; x < map_area.w; ++x) {
@@ -608,13 +631,19 @@ void GuideMap::compose(const LuigiState& luigi, int shown_floor, Image& out) con
     const Rect label = visible_bounds(d.floor_label[shown_floor]);
     float label_h = 26.f, label_w = label.w * label_h / label.h;
     if (label_w > selector_area.w - 4) label_h *= (selector_area.w - 4) / label_w, label_w = float(selector_area.w - 4);
-    if (shown_floor + 1 < floor_count && d.floors[shown_floor + 1].present) draw_tinted(out, d.arrow, cx - 15, 170, 30, 15);
+    if (shown_floor + 1 < floor_count && d.floors[shown_floor + 1].present)
+        draw_tinted(out, d.arrow, cx - 15, 170, 30, 15);
     draw_tinted(out, d.stick, cx - 14, 196, 28, 32);
-    if (shown_floor > 0 && d.floors[shown_floor - 1].present) draw_tinted(out, d.arrow, cx - 15, 238, 30, 15, {255, 255, 255, 255}, flip_y);
+    if (shown_floor > 0 && d.floors[shown_floor - 1].present)
+        draw_tinted(out, d.arrow, cx - 15, 238, 30, 15, {255, 255, 255, 255}, flip_y);
     Image cropped{label.w, label.h, Bytes(std::size_t(label.w) * label.h * 4)};
     for (int y = 0; y < label.h; ++y)
-        std::memcpy(&cropped.rgba[std::size_t(y) * label.w * 4], &d.floor_label[shown_floor].rgba[(std::size_t(label.y + y) * d.floor_label[shown_floor].width + label.x) * 4], std::size_t(label.w) * 4);
-    const Rgba label_tint = shown_floor == luigi_floor ? Rgba{255, 255, 255, 255} : Rgba{d.lit_fill[0], d.lit_fill[1], d.lit_fill[2], 255};
+        std::memcpy(&cropped.rgba[std::size_t(y) * label.w * 4],
+                    &d.floor_label[shown_floor]
+                         .rgba[(std::size_t(label.y + y) * d.floor_label[shown_floor].width + label.x) * 4],
+                    std::size_t(label.w) * 4);
+    const Rgba label_tint =
+        shown_floor == luigi_floor ? Rgba{255, 255, 255, 255} : Rgba{d.lit_fill[0], d.lit_fill[1], d.lit_fill[2], 255};
     draw_tinted(out, cropped, cx - label_w / 2, 268 + (26 - label_h) / 2, label_w, label_h, label_tint);
 
     if (luigi.rid >= 0 && luigi.rid < room_count && d.room_name[luigi.rid].width) {
@@ -625,7 +654,8 @@ void GuideMap::compose(const LuigiState& luigi, int shown_floor, Image& out) con
         draw_tinted(out, d.luigi, x, y, 28, 28);
         Image crop{r.w, r.h, Bytes(std::size_t(r.w) * r.h * 4)};
         for (int row = 0; row < r.h; ++row)
-            std::memcpy(&crop.rgba[std::size_t(row) * r.w * 4], &name.rgba[(std::size_t(r.y + row) * name.width + r.x) * 4], std::size_t(r.w) * 4);
+            std::memcpy(&crop.rgba[std::size_t(row) * r.w * 4],
+                        &name.rgba[(std::size_t(r.y + row) * name.width + r.x) * 4], std::size_t(r.w) * 4);
         draw_tinted(out, crop, x + 36, y + (28 - r.h) / 2.f, float(r.w), float(r.h));
     }
 }

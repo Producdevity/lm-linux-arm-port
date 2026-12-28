@@ -40,7 +40,8 @@ std::atomic<int> shown_floor{1};
 std::atomic<std::uint32_t> screen_w{0}, screen_h{0};
 
 std::int64_t now_ns() {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
 }
 
 float read_f32(std::uint32_t address) {
@@ -148,7 +149,8 @@ void draw(const spo_screen_info* info, void*) {
         view.map->compose(luigi, floor, view.image);
         glBindTexture(GL_TEXTURE_2D, view.texture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, canvas_width, canvas_height, GL_RGBA, GL_UNSIGNED_BYTE, view.image.rgba.data());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, canvas_width, canvas_height, GL_RGBA, GL_UNSIGNED_BYTE,
+                        view.image.rgba.data());
         view.drawn_serial = at;
         view.drawn_floor = floor;
     }
@@ -161,7 +163,8 @@ void draw(const spo_screen_info* info, void*) {
     glDisable(GL_SCISSOR_TEST);
     glDisable(GL_CULL_FACE);
     glUseProgram(view.program);
-    glUniform4f(view.rect, x / w * 2 - 1, 1 - y / h * 2, (x + canvas_width * scale) / w * 2 - 1, 1 - (y + canvas_height * scale) / h * 2);
+    glUniform4f(view.rect, x / w * 2 - 1, 1 - y / h * 2, (x + canvas_width * scale) / w * 2 - 1,
+                1 - (y + canvas_height * scale) / h * 2);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, view.texture);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -203,7 +206,8 @@ void overlay_ready() {
 void retrace(std::uint64_t field) {
     if (!opened || field % 4) return;
     LuigiState s;
-    s.in_mansion = gcrt::read32(game_memory::scene) == game_memory::scene_playing && gcrt::read32(map_address) == map_mansion;
+    s.in_mansion =
+        gcrt::read32(game_memory::scene) == game_memory::scene_playing && gcrt::read32(map_address) == map_mansion;
     if (s.in_mansion) {
         const std::uint32_t rid = gcrt::read32(luigi_rid);
         s.rid = rid < room_count ? int(rid) : -1;

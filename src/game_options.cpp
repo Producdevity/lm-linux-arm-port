@@ -29,7 +29,8 @@ void toggle_flashlight(gcrt::PadState& pad, bool in_room) {
     const bool b = pad.buttons & gcrt::PAD_B;
     if (in_room) {
         if (b && !b_held) flashlight_off = !flashlight_off;
-        pad.buttons = static_cast<std::uint16_t>(flashlight_off ? pad.buttons | gcrt::PAD_B : pad.buttons & ~gcrt::PAD_B);
+        pad.buttons =
+            static_cast<std::uint16_t>(flashlight_off ? pad.buttons | gcrt::PAD_B : pad.buttons & ~gcrt::PAD_B);
     }
     b_held = b;
 }
@@ -40,7 +41,8 @@ void register_page() {
     static const char* const directions[] = {"Aims down (GameCube)", "Aims up"};
     static const char* const flashlight_modes[] = {"Hold for off (GameCube)", "Press for on/off"};
     spo::page game("game", "Game");
-    game.choice("stick_up", "Right stick up", "Also for both sticks when looking around with the Game Boy Horror", directions, stick_up)
+    game.choice("stick_up", "Right stick up", "Also for both sticks when looking around with the Game Boy Horror",
+                directions, stick_up)
         .choice("flashlight", "Flashlight button", "Left face button (GameCube B)", flashlight_modes, flashlight);
     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (error %d)\n", int(game.result()));
 }
@@ -54,7 +56,8 @@ void adjust(gcrt::PadState& pad) {
         pad.cstick_y = mirrored(pad.cstick_y);
         if (view == view_looking_around) pad.stick_y = mirrored(pad.stick_y);
     }
-    if (flashlight == press_to_toggle) toggle_flashlight(pad, view == view_room && !gcrt::read32(event_command_address));
+    if (flashlight == press_to_toggle)
+        toggle_flashlight(pad, view == view_room && !gcrt::read32(event_command_address));
 }
 
 } // namespace lm::options

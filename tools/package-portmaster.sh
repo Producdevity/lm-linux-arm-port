@@ -15,7 +15,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 build=$(cd "$1" && pwd)
 mkdir -p "$2"
 out=$(cd "$2" && pwd)
-[ -f "$build/luigi" ] || { echo "missing $build/luigi; build the luigi target" >&2; exit 1; }
+[ -f "$build/luigi" ] || {
+    echo "missing $build/luigi; build the luigi target" >&2
+    exit 1
+}
 strip=$(sed -n 's/^CMAKE_STRIP:FILEPATH=//p' "$build/CMakeCache.txt")
 recomp=$(sed -n 's/^GC_RECOMP_DIR:PATH=//p' "$build/CMakeCache.txt")
 port="$out/luigismansion"
