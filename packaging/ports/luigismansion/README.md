@@ -48,6 +48,8 @@ Buttons are named by position, because handhelds print different labels on them.
 | Menu (Guide) | Settings menu and performance overlay |
 | Start + Select | Quit |
 
+The game rumbles if the firmware offers the handheld's motor to games.
+
 ## Options
 
 The settings menu has a Game tab:
