@@ -5,8 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 
-# With LM_DISC, luigi-c is also built: the game compiled in, as the reference for differential
-# tests.
+# LM_DISC also builds luigi-c: the game compiled in, as the reference for differential tests.
 set(LM_DISC "" CACHE FILEPATH "Luigi's Mansion (USA) disc image (ISO) for luigi-c")
 # Function boundaries from the Yasiki decompilation (CC0), commit 00b26266.
 set(LM_SYMBOLS "${CMAKE_CURRENT_SOURCE_DIR}/config/GLME01.symbols.txt" CACHE FILEPATH "GLME01 function list (dtk symbols.txt)")
